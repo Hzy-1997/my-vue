@@ -37,7 +37,7 @@
 
       <el-table :data="tableData" height="calc(100vh - 255px)" style="width: 100%">
         <el-table-column prop="id" label="ID" width="60" align="center" />
-        <el-table-column prop="userNmae" label="用户名" width="110" align="center" />
+        <el-table-column prop="userName" label="用户名" width="110" align="center" />
         <el-table-column prop="userPhone" label="手机号" width="130" align="center" />
         <el-table-column label="反馈类型" width="100" align="center">
           <template #default="{ row }">

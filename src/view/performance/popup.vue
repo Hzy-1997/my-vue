@@ -13,13 +13,13 @@
         <el-input
           v-model="queryForm.positionCode"
           placeholder="位置编码"
-          style="width: 160px"
+          style="width: 200px"
         />
         <el-select
           v-model="queryForm.status"
           placeholder="状态"
           clearable
-          style="width: 110px"
+          style="width: 150px; margin-right: 30px"
         >
           <el-option label="启用" :value="1" />
           <el-option label="禁用" :value="0" />
@@ -60,12 +60,9 @@
         </el-table-column>
         <el-table-column label="跳转类型" width="110" align="center">
           <template #default="{ row }">
-            <el-tag
-              :type="jumpTagType(row.jumpType)"
-              size="small"
-              effect="light"
-              >{{ jumpTypeName[row.jumpType] || "-" }}</el-tag
-            >
+            <el-tag :type="jumpTagType(row.jumpType)" size="small" effect="light">{{
+              jumpTypeName[row.jumpType] || "-"
+            }}</el-tag>
           </template>
         </el-table-column>
         <el-table-column label="跳转链接" min-width="160" show-overflow-tooltip>
@@ -134,14 +131,13 @@
           </el-select>
         </el-form-item>
         <el-form-item label="弹窗名称">
-          <el-input v-model="formData.title" placeholder="弹窗名称/备注（方便后台识别）" />
+          <el-input
+            v-model="formData.title"
+            placeholder="弹窗名称/备注（方便后台识别）"
+          />
         </el-form-item>
         <el-form-item label="弹窗图片" required>
-          <ImageUpload
-            :limit="1"
-            category="popup"
-            v-model="formData.imageUrl"
-          />
+          <ImageUpload :limit="1" category="popup" v-model="formData.imageUrl" />
         </el-form-item>
         <el-form-item label="跳转类型">
           <el-select v-model="formData.jumpType" style="width: 100%">
@@ -218,9 +214,7 @@ const jumpTypeName = {
 };
 const jumpTagType = (t) => ({ 1: "info", 2: "success", 3: "warning" }[t] || "info");
 // 常用位置编码（可输入新值）
-const positionOptions = [
-  { value: "HOME_POPUP", label: "HOME_POPUP（首页弹窗）" },
-];
+const positionOptions = [{ value: "HOME_POPUP", label: "HOME_POPUP（首页弹窗）" }];
 
 // 图片CDN地址（上传后的图片存相对路径，展示时需拼接）
 const imgUrl = import.meta.env.VITE_IMG_URL;
@@ -269,7 +263,9 @@ const handleCurrentChange = (val) => {
 const handleStatusChange = async (row) => {
   let res = await scenicSpotsApi.operatePopup({ ...row, action: "update" });
   if (res.code == 200) {
-    ElMessage.success(`已${row.status === 1 ? "启用" : "禁用"}「${row.title || row.positionCode}」`);
+    ElMessage.success(
+      `已${row.status === 1 ? "启用" : "禁用"}「${row.title || row.positionCode}」`
+    );
   } else {
     row.status = row.status === 1 ? 0 : 1;
     ElMessage.error(res.message);

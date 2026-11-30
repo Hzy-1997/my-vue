@@ -13,13 +13,13 @@
         <el-input
           v-model="queryForm.positionCode"
           placeholder="位置编码"
-          style="width: 160px"
+          style="width: 200px"
         />
         <el-select
           v-model="queryForm.status"
           placeholder="状态"
           clearable
-          style="width: 110px"
+          style="width: 150px; margin-right: 30px"
         >
           <el-option label="启用" :value="1" />
           <el-option label="禁用" :value="0" />
@@ -60,12 +60,9 @@
         </el-table-column>
         <el-table-column label="跳转类型" width="110" align="center">
           <template #default="{ row }">
-            <el-tag
-              :type="jumpTagType(row.jumpType)"
-              size="small"
-              effect="light"
-              >{{ jumpTypeName[row.jumpType] || "-" }}</el-tag
-            >
+            <el-tag :type="jumpTagType(row.jumpType)" size="small" effect="light">{{
+              jumpTypeName[row.jumpType] || "-"
+            }}</el-tag>
           </template>
         </el-table-column>
         <el-table-column label="跳转链接" min-width="160" show-overflow-tooltip>
@@ -94,7 +91,7 @@
             />
           </template>
         </el-table-column>
-        <el-table-column label="排序" width="150" align="center">
+        <el-table-column label="排序" width="180" align="center">
           <template #default="{ row }">
             <el-input-number
               v-model="row.sort"
@@ -132,14 +129,14 @@
             filterable
             allow-create
             default-first-option
-            placeholder="选择或输入位置编码"
+            placeholder="选择位置编码"
             style="width: 100%"
           >
             <el-option
-              v-for="p in positionOptions"
-              :key="p.value"
-              :label="p.label"
-              :value="p.value"
+              v-for="p in dictList"
+              :key="p.id"
+              :label="p.dictLabel"
+              :value="p.id"
             />
           </el-select>
         </el-form-item>
@@ -147,11 +144,7 @@
           <el-input v-model="formData.title" placeholder="标题/备注（方便后台识别）" />
         </el-form-item>
         <el-form-item label="轮播图片" required>
-          <ImageUpload
-            :limit="1"
-            category="banner"
-            v-model="formData.imageUrl"
-          />
+          <ImageUpload :limit="1" category="banner" v-model="formData.imageUrl" />
         </el-form-item>
         <el-form-item label="跳转类型">
           <el-select v-model="formData.jumpType" style="width: 100%">
@@ -220,7 +213,7 @@ import { ref, onMounted } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import ImageUpload from "../../components/ImageUpload/index.vue";
 import Pagination from "../../components/pagination/pagination.vue";
-import { scenicSpotsApi } from "../../api/index.js";
+import { scenicSpotsApi, dictApi } from "../../api/index.js";
 import { imageEdit } from "../../utils/utils.js";
 
 // ==================== 常量 ====================
@@ -233,11 +226,12 @@ const jumpTypeName = {
 };
 const jumpTagType = (t) =>
   ({ 1: "info", 2: "success", 3: "warning", 4: "danger" }[t] || "info");
+
 // 常用位置编码（可输入新值）
-const positionOptions = [
-  { value: "HOME_BANNER", label: "HOME_BANNER（首页轮播）" },
-  { value: "PERFORMANCE_BANNER", label: "PERFORMANCE_BANNER（演出页轮播）" },
-];
+// const positionOptions = [
+//   { value: "HOME_BANNER", label: "HOME_BANNER（首页轮播）" },
+//   { value: "PERFORMANCE_BANNER", label: "PERFORMANCE_BANNER（演出页轮播）" },
+// ];
 
 // 图片CDN地址（上传后的图片存相对路径，展示时需拼接）
 const imgUrl = import.meta.env.VITE_IMG_URL;
@@ -247,6 +241,28 @@ const coverSrc = (path) => (path.startsWith("http") ? path : imgUrl + path);
 const queryForm = ref({ title: "", positionCode: "", status: null });
 const tableData = ref([]);
 const pagination = ref({ total: 0, pageSize: 10, currentPage: 1 });
+
+// 字典项
+const dictList = ref([]);
+// 轮播图列表
+const bannerList = ref([]);
+
+const dialogVisible = ref(false);
+
+const formDataInfo = () => ({
+  id: null,
+  action: "create", // 操作类型
+  positionCode: "", // 轮播图位置编码
+  title: "", // 标题/备注（方便后台识别）
+  imageUrl: [], // 轮播图片（相对路径）
+  jumpType: 1, // 跳转类型
+  jumpUrl: "", // 跳转链接
+  sort: 0, // 排序
+  status: 1, // 状态
+  startTime: null, // 开始时间
+  endTime: null, // 结束时间
+});
+const formData = ref(formDataInfo());
 
 // 获取轮播图列表
 const getBannerList = async () => {
@@ -265,6 +281,7 @@ const getBannerList = async () => {
 
 onMounted(() => {
   getBannerList();
+  getDictList();
 });
 
 const handleQuery = () => {
@@ -286,7 +303,9 @@ const handleCurrentChange = (val) => {
 const handleStatusChange = async (row) => {
   let res = await scenicSpotsApi.operateBanner({ ...row, action: "update" });
   if (res.code == 200) {
-    ElMessage.success(`已${row.status === 1 ? "启用" : "禁用"}「${row.title || row.positionCode}」`);
+    ElMessage.success(
+      `已${row.status === 1 ? "启用" : "禁用"}「${row.title || row.positionCode}」`
+    );
   } else {
     row.status = row.status === 1 ? 0 : 1;
     ElMessage.error(res.message);
@@ -305,22 +324,6 @@ const handleSortChange = async (row, oldVal) => {
 };
 
 // ==================== 新增/编辑 ====================
-const dialogVisible = ref(false);
-
-const formDataInfo = () => ({
-  action: "create",
-  id: null,
-  positionCode: "HOME_BANNER",
-  title: "",
-  imageUrl: [],
-  jumpType: 1,
-  jumpUrl: "",
-  sort: 0,
-  status: 1,
-  startTime: null,
-  endTime: null,
-});
-const formData = ref(formDataInfo());
 
 const handleCreate = () => {
   formData.value = formDataInfo();
@@ -356,8 +359,7 @@ const timeState = (row) => {
 
 // 提交（新增/更新）
 const handleSubmit = async () => {
-  if (!formData.value.positionCode)
-    return ElMessage.warning("请选择或输入位置编码");
+  if (!formData.value.positionCode) return ElMessage.warning("请选择或输入位置编码");
   if (
     !formData.value.imageUrl ||
     (Array.isArray(formData.value.imageUrl) && !formData.value.imageUrl.length)
@@ -376,6 +378,8 @@ const handleSubmit = async () => {
   if (Array.isArray(formData.value.imageUrl)) {
     formData.value.imageUrl = imageEdit(formData.value.imageUrl);
   }
+
+  console.log("提交数据", formData.value);
 
   let res = await scenicSpotsApi.operateBanner({
     ...formData.value,
@@ -409,6 +413,16 @@ const handleDelete = (row) => {
       }
     })
     .catch(() => {});
+};
+
+// 获取字典项
+const getDictList = async () => {
+  let res = await dictApi.getDictDataByType({
+    dictType: "sys_banner_img",
+  });
+  if (res.code == 200) {
+    dictList.value = res.data;
+  }
 };
 </script>
 

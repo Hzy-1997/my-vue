@@ -1,4 +1,3 @@
-<!-- 演出管理：演出列表 + 点击行内"场次管理"在抽屉中维护该演出的场次排布（星期 × 开演时间） -->
 <template>
   <div class="perf-manage">
     <!-- 头部：查询 + 新增按钮 -->
@@ -14,7 +13,7 @@
           v-model="queryForm.status"
           placeholder="状态"
           clearable
-          style="width: 110px"
+          style="width: 150px; margin-right: 30px"
         >
           <el-option label="正常" :value="1" />
           <el-option label="停用" :value="2" />
