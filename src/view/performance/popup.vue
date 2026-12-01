@@ -35,7 +35,11 @@
       </div>
 
       <!-- 弹窗列表（对应 popups 表） -->
-      <el-table :data="tableData" height="calc(100vh - 255px)" style="width: 100%">
+      <el-table
+        :data="tableData"
+        height="calc(100vh - 255px)"
+        style="width: 100%"
+      >
         <el-table-column prop="id" label="ID" width="60" align="center" />
         <el-table-column label="弹窗图片" width="100" align="center">
           <template #default="{ row }">
@@ -60,9 +64,12 @@
         </el-table-column>
         <el-table-column label="跳转类型" width="110" align="center">
           <template #default="{ row }">
-            <el-tag :type="jumpTagType(row.jumpType)" size="small" effect="light">{{
-              jumpTypeName[row.jumpType] || "-"
-            }}</el-tag>
+            <el-tag
+              :type="jumpTagType(row.jumpType)"
+              size="small"
+              effect="light"
+              >{{ jumpTypeName[row.jumpType] || "-" }}</el-tag
+            >
           </template>
         </el-table-column>
         <el-table-column label="跳转链接" min-width="160" show-overflow-tooltip>
@@ -93,8 +100,14 @@
         </el-table-column>
         <el-table-column label="操作" width="150" align="center" fixed="right">
           <template #default="{ row }">
-            <el-button plain size="small" @click="handleEdit(row)">编辑</el-button>
-            <el-button type="danger" plain size="small" @click="handleDelete(row)"
+            <el-button plain size="small" @click="handleEdit(row)"
+              >编辑</el-button
+            >
+            <el-button
+              type="danger"
+              plain
+              size="small"
+              @click="handleDelete(row)"
               >删除</el-button
             >
           </template>
@@ -102,7 +115,10 @@
       </el-table>
     </div>
 
-    <Pagination :pagination="pagination" @handleCurrentChange="handleCurrentChange" />
+    <Pagination
+      :pagination="pagination"
+      @handleCurrentChange="handleCurrentChange"
+    />
 
     <!-- 新增/编辑弹窗 -->
     <el-dialog
@@ -123,10 +139,10 @@
             style="width: 100%"
           >
             <el-option
-              v-for="p in positionOptions"
-              :key="p.value"
-              :label="p.label"
-              :value="p.value"
+              v-for="p in dictList"
+              :key="p.id"
+              :label="p.dictLabel"
+              :value="p.id"
             />
           </el-select>
         </el-form-item>
@@ -137,7 +153,11 @@
           />
         </el-form-item>
         <el-form-item label="弹窗图片" required>
-          <ImageUpload :limit="1" category="popup" v-model="formData.imageUrl" />
+          <ImageUpload
+            :limit="1"
+            category="popup"
+            v-model="formData.imageUrl"
+          />
         </el-form-item>
         <el-form-item label="跳转类型">
           <el-select v-model="formData.jumpType" style="width: 100%">
@@ -202,7 +222,7 @@ import { ref, onMounted } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import ImageUpload from "../../components/ImageUpload/index.vue";
 import Pagination from "../../components/pagination/pagination.vue";
-import { scenicSpotsApi } from "../../api/index.js";
+import { scenicSpotsApi, dictApi } from "../../api/index.js";
 import { imageEdit } from "../../utils/utils.js";
 
 // ==================== 常量 ====================
@@ -212,9 +232,30 @@ const jumpTypeName = {
   2: "小程序页面",
   3: "外部H5",
 };
-const jumpTagType = (t) => ({ 1: "info", 2: "success", 3: "warning" }[t] || "info");
+const jumpTagType = (t) =>
+  ({ 1: "info", 2: "success", 3: "warning" })[t] || "info";
 // 常用位置编码（可输入新值）
-const positionOptions = [{ value: "HOME_POPUP", label: "HOME_POPUP（首页弹窗）" }];
+const positionOptions = [
+  { value: "HOME_POPUP", label: "HOME_POPUP（首页弹窗）" },
+];
+
+const dialogVisible = ref(false);
+
+const formDataInfo = () => ({
+  action: "create",
+  id: null,
+  positionCode: "",
+  title: "",
+  imageUrl: [],
+  jumpType: 1,
+  jumpUrl: "",
+  status: 1,
+  startTime: null,
+  endTime: null,
+});
+const formData = ref(formDataInfo());
+
+const dictList = ref([]);
 
 // 图片CDN地址（上传后的图片存相对路径，展示时需拼接）
 const imgUrl = import.meta.env.VITE_IMG_URL;
@@ -224,6 +265,11 @@ const coverSrc = (path) => (path.startsWith("http") ? path : imgUrl + path);
 const queryForm = ref({ title: "", positionCode: "", status: null });
 const tableData = ref([]);
 const pagination = ref({ total: 0, pageSize: 10, currentPage: 1 });
+
+onMounted(() => {
+  getPopupList();
+  getDictList();
+});
 
 // 获取弹窗列表
 const getPopupList = async () => {
@@ -240,9 +286,15 @@ const getPopupList = async () => {
   }
 };
 
-onMounted(() => {
-  getPopupList();
-});
+// 获取字典项
+const getDictList = async () => {
+  let res = await dictApi.getDictDataByType({
+    dictType: "sys_popup_img",
+  });
+  if (res.code == 200) {
+    dictList.value = res.data;
+  }
+};
 
 const handleQuery = () => {
   pagination.value.currentPage = 1;
@@ -264,7 +316,7 @@ const handleStatusChange = async (row) => {
   let res = await scenicSpotsApi.operatePopup({ ...row, action: "update" });
   if (res.code == 200) {
     ElMessage.success(
-      `已${row.status === 1 ? "启用" : "禁用"}「${row.title || row.positionCode}」`
+      `已${row.status === 1 ? "启用" : "禁用"}「${row.title || row.positionCode}」`,
     );
   } else {
     row.status = row.status === 1 ? 0 : 1;
@@ -273,21 +325,6 @@ const handleStatusChange = async (row) => {
 };
 
 // ==================== 新增/编辑 ====================
-const dialogVisible = ref(false);
-
-const formDataInfo = () => ({
-  action: "create",
-  id: null,
-  positionCode: "HOME_POPUP",
-  title: "",
-  imageUrl: [],
-  jumpType: 1,
-  jumpUrl: "",
-  status: 1,
-  startTime: null,
-  endTime: null,
-});
-const formData = ref(formDataInfo());
 
 const handleCreate = () => {
   formData.value = formDataInfo();
@@ -297,7 +334,8 @@ const handleCreate = () => {
 const handleEdit = (row) => {
   formData.value = formDataInfo();
   for (let key in formData.value) {
-    if (row[key] !== undefined && row[key] !== null) formData.value[key] = row[key];
+    if (row[key] !== undefined && row[key] !== null)
+      formData.value[key] = row[key];
   }
   // imageUrl 允许为空字符串，占位用空数组展示
   if (!formData.value.imageUrl) formData.value.imageUrl = [];
@@ -312,6 +350,7 @@ const timeRange = (row) => {
   if (!start && !end) return "长期有效";
   return `${start || "不限"} ~ ${end || "不限"}`;
 };
+
 const timeState = (row) => {
   const now = new Date();
   const start = row.startTime ? new Date(row.startTime) : null;
@@ -359,7 +398,7 @@ const handleDelete = (row) => {
   ElMessageBox.confirm(
     `此操作将永久删除「${row.title || row.positionCode}」弹窗, 是否继续?`,
     "提示",
-    { confirmButtonText: "确定", cancelButtonText: "取消", type: "warning" }
+    { confirmButtonText: "确定", cancelButtonText: "取消", type: "warning" },
   )
     .then(async () => {
       let res = await scenicSpotsApi.operatePopup({

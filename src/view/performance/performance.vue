@@ -1027,7 +1027,7 @@ const handleClearDay = (d) => {
 </script>
 
 <style lang="scss" scoped>
-// 弹窗内容内部滚动，避免页面滚动
+
 .dialog-scroll {
   max-height: 65vh;
   overflow-y: auto;
