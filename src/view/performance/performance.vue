@@ -208,20 +208,20 @@
                 />
               </el-form-item>
             </el-col>
-            <el-col :span="12">
+            <el-col :span="8">
               <el-form-item label="推荐指数">
                 <el-rate v-model="formData.recommendIndex" />
               </el-form-item>
             </el-col>
-            <el-col :span="12">
-              <el-form-item label="状态">
-                <el-switch
-                  v-model="formData.status"
-                  :active-value="1"
-                  :inactive-value="2"
-                  active-text="正常"
-                  inactive-text="停用"
-                />
+            <el-col :span="8">
+              <el-form-item label="是否为王牌">
+                <el-switch v-model="formData.isSmartRecommended" />
+              </el-form-item>
+            </el-col>
+
+            <el-col :span="8">
+              <el-form-item label="热点点位">
+                <el-switch v-model="formData.isHotSpot" />
               </el-form-item>
             </el-col>
           </el-row>
@@ -302,14 +302,16 @@
                 <el-input-number v-model="formData.sort" :min="0" :max="9999" />
               </el-form-item>
             </el-col>
+
             <el-col :span="8">
-              <el-form-item label="智能推荐">
-                <el-switch v-model="formData.isSmartRecommended" />
-              </el-form-item>
-            </el-col>
-            <el-col :span="8">
-              <el-form-item label="热点点位">
-                <el-switch v-model="formData.isHotSpot" />
+              <el-form-item label="状态">
+                <el-switch
+                  v-model="formData.status"
+                  :active-value="1"
+                  :inactive-value="2"
+                  active-text="正常"
+                  inactive-text="停用"
+                />
               </el-form-item>
             </el-col>
           </el-row>
@@ -1027,7 +1029,6 @@ const handleClearDay = (d) => {
 </script>
 
 <style lang="scss" scoped>
-
 .dialog-scroll {
   max-height: 65vh;
   overflow-y: auto;
