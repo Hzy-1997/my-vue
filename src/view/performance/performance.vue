@@ -1,4 +1,3 @@
-<!-- 演出管理：演出列表 + 点击行内"场次管理"在抽屉中维护该演出的场次排布（星期 × 开演时间） -->
 <template>
   <div class="perf-manage">
     <!-- 头部：查询 + 新增按钮 -->
@@ -14,7 +13,7 @@
           v-model="queryForm.status"
           placeholder="状态"
           clearable
-          style="width: 110px"
+          style="width: 150px; margin-right: 30px"
         >
           <el-option label="正常" :value="1" />
           <el-option label="停用" :value="2" />
@@ -209,20 +208,20 @@
                 />
               </el-form-item>
             </el-col>
-            <el-col :span="12">
+            <el-col :span="8">
               <el-form-item label="推荐指数">
                 <el-rate v-model="formData.recommendIndex" />
               </el-form-item>
             </el-col>
-            <el-col :span="12">
-              <el-form-item label="状态">
-                <el-switch
-                  v-model="formData.status"
-                  :active-value="1"
-                  :inactive-value="2"
-                  active-text="正常"
-                  inactive-text="停用"
-                />
+            <el-col :span="8">
+              <el-form-item label="是否为王牌">
+                <el-switch v-model="formData.isSmartRecommended" />
+              </el-form-item>
+            </el-col>
+
+            <el-col :span="8">
+              <el-form-item label="热点点位">
+                <el-switch v-model="formData.isHotSpot" />
               </el-form-item>
             </el-col>
           </el-row>
@@ -303,14 +302,16 @@
                 <el-input-number v-model="formData.sort" :min="0" :max="9999" />
               </el-form-item>
             </el-col>
+
             <el-col :span="8">
-              <el-form-item label="智能推荐">
-                <el-switch v-model="formData.isSmartRecommended" />
-              </el-form-item>
-            </el-col>
-            <el-col :span="8">
-              <el-form-item label="热点点位">
-                <el-switch v-model="formData.isHotSpot" />
+              <el-form-item label="状态">
+                <el-switch
+                  v-model="formData.status"
+                  :active-value="1"
+                  :inactive-value="2"
+                  active-text="正常"
+                  inactive-text="停用"
+                />
               </el-form-item>
             </el-col>
           </el-row>
@@ -722,14 +723,15 @@ const handleCreate = () => {
   resetEditorImages();
   dialogVisible.value = true;
 };
+
 const handleEdit = (row) => {
-  formData.value = {
-    ...formDataInfo(),
-    ...JSON.parse(JSON.stringify(row)),
-    suitableCrowd: toArray(row.suitableCrowd),
-    tags: toArray(row.tags),
-    action: "update",
-  };
+  formData.value = formDataInfo();
+  for (let key in formData.value) {
+    if (row[key] !== undefined) formData.value[key] = row[key];
+  }
+  formData.value.suitableCrowd = toArray(row.suitableCrowd);
+  formData.value.tags = toArray(row.tags);
+  formData.value.action = "update";
   resetEditorImages();
   dialogVisible.value = true;
 };
@@ -1027,7 +1029,6 @@ const handleClearDay = (d) => {
 </script>
 
 <style lang="scss" scoped>
-// 弹窗内容内部滚动，避免页面滚动
 .dialog-scroll {
   max-height: 65vh;
   overflow-y: auto;
